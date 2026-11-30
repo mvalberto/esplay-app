@@ -2078,7 +2078,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       'notifications',
     ]),
 
-    about.screen(keywords: ['version', 'update', 'discord', 'license']),
+    about.screen(keywords: ['version', 'update', 'license', 'github']),
     if (PlatformDetection.useDesktopUi)
       shortcuts.screen(
         keywords: ['keys', 'hotkeys', 'keybind', 'keyboard', 'player'],

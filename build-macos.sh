@@ -122,9 +122,13 @@ if [ "$FETCH_CORES" = "1" ]; then
 fi
 
 UNSIGNED=0
-if [ -z "$APP_SIGN_ID" ] && [ -z "$TEAM_ID" ]; then
+if [ -z "$TEAM_ID" ]; then
   UNSIGNED=1
-  echo "No signing identity available, ad-hoc signing so PR builds still run."
+  if [ -n "$APP_SIGN_ID" ]; then
+    echo "No TEAM_ID: ad-hoc archive, then re-signed with $APP_SIGN_ID for the DMG."
+  else
+    echo "No signing identity available, ad-hoc signing so PR builds still run."
+  fi
   PBXPROJ="$REPO_ROOT/macos/Runner.xcodeproj/project.pbxproj"
   cp "$PBXPROJ" "$PBXPROJ.signing.bak"
   trap 'mv -f "$PBXPROJ.signing.bak" "$PBXPROJ" 2>/dev/null || true' EXIT
@@ -299,10 +303,20 @@ if [ "$BUILD_DMG_GITHUB" = "1" ]; then
 
   if [ -n "$APP_SIGN_ID" ]; then
     echo "Re-signing app bundle with hardened runtime..."
-    find "$STAGING_DIR/${APP_NAME}.app" -type f \( -name '*.dylib' -o -name '*.framework' -o -perm +111 \) -print0 | while IFS= read -r -d '' file; do
-      codesign --force --timestamp --options runtime --sign "$APP_SIGN_ID" "$file" 2>/dev/null || true
+    # Inside out: loose dylibs, then bundles (deepest first), then the app with
+    # its entitlements. --deep would drop the app's entitlements (sandbox, network).
+    APP_DIR="$STAGING_DIR/${APP_NAME}.app"
+    find "$APP_DIR/Contents" -type f -name '*.dylib' -print0 | while IFS= read -r -d '' file; do
+      codesign --force --timestamp --options runtime --sign "$APP_SIGN_ID" "$file"
     done
-    codesign --force --deep --timestamp --options runtime --sign "$APP_SIGN_ID" "$STAGING_DIR/${APP_NAME}.app"
+    find "$APP_DIR/Contents" -type d \( -name '*.framework' -o -name '*.bundle' -o -name '*.appex' -o -name '*.app' -o -name '*.xpc' \) \
+      | awk '{ print gsub("/", "/"), $0 }' | sort -rn | cut -d' ' -f2- | while IFS= read -r bundle; do
+      codesign --force --timestamp --options runtime --preserve-metadata=entitlements --sign "$APP_SIGN_ID" "$bundle"
+    done
+    codesign --force --timestamp --options runtime \
+      --entitlements "$REPO_ROOT/macos/Runner/Release.entitlements" \
+      --sign "$APP_SIGN_ID" "$APP_DIR"
+    codesign --verify --deep --strict --verbose=2 "$APP_DIR"
   fi
 
   DMG_SIZE_MB=$(( $(du -sk "$STAGING_DIR" | awk '{print $1}') / 1024 + 100 ))

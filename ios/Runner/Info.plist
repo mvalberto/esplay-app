@@ -48,7 +48,6 @@
 	<array>
 		<string>audio</string>
 		<string>fetch</string>
-		<string>remote-notification</string>
 	</array>
 	<!-- Auto-download subscription check, see BackgroundRefreshScheduler.swift.
 	     Derived from the bundle id so renamed dev builds keep working. -->
