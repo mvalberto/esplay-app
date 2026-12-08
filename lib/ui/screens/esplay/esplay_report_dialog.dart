@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../esplay/esplay_requests.dart';
 import '../../../l10n/app_localizations.dart';
@@ -31,6 +32,18 @@ class EsplayReportDialog extends StatefulWidget {
 class _EsplayReportDialogState extends State<EsplayReportDialog> {
   late final EsplayRequestsApi _api = widget.api ?? EsplayRequestsApi();
   final _note = TextEditingController();
+  // With a remote, up/down must leave the text field instead of moving the caret.
+  late final _noteFocus = FocusNode(
+    onKeyEvent: (node, event) {
+      if (event is! KeyDownEvent || !PlatformDetection.isTV) return KeyEventResult.ignored;
+      final key = event.logicalKey;
+      if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.arrowUp) {
+        node.focusInDirection(key == LogicalKeyboardKey.arrowDown ? TraversalDirection.down : TraversalDirection.up);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    },
+  );
   String? _category;
   bool _sending = false;
   bool _done = false;
@@ -39,6 +52,7 @@ class _EsplayReportDialogState extends State<EsplayReportDialog> {
   @override
   void dispose() {
     _note.dispose();
+    _noteFocus.dispose();
     super.dispose();
   }
 
@@ -112,6 +126,9 @@ class _EsplayReportDialogState extends State<EsplayReportDialog> {
                 const SizedBox(height: 14),
                 TextField(
                   controller: _note,
+                  focusNode: _noteFocus,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _noteFocus.focusInDirection(TraversalDirection.down),
                   maxLength: 300,
                   maxLines: isTV ? 1 : 3,
                   minLines: 1,
