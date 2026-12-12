@@ -3254,7 +3254,7 @@ class _ContentRowsState extends State<_ContentRows>
     double childHeight = 0.0;
     if (_esplayTvShowcase && row.rowType == HomeRowType.liveTvOnNow) {
       childHeight = _esplayOnNowHeight();
-    } else if (_esplayTvShowcase && row.rowType == HomeRowType.liveTv) {
+    } else if (row.rowType == HomeRowType.liveTv) {
       childHeight = _esplayTagsHeight();
     } else if (row.isLoading) {
       if (row.rowType == HomeRowType.liveTv ||
@@ -5199,13 +5199,10 @@ class _ContentRowsState extends State<_ContentRows>
     required List<HomeRow> rows,
   }) {
     final l10n = AppLocalizations.of(context);
-    final metadataScale = _desktopUiScaleFactor();
     final compact = _esplayTvShowcase;
-    final u = _esplayUnit();
-    final squarePosterSide = _squarePosterSide(posterSize);
-    final rowHeight = compact
-        ? _esplayTagsHeight()
-        : squarePosterSide + (56 * metadataScale);
+    // Phones get the TV's wide cards too, with the tag's art behind.
+    final u = _esplayTagUnit();
+    final rowHeight = _esplayTagsHeight();
     _loadEsplayTags();
     // EsPlay: the live TV page first, then a card per Emby channel tag. The
     // guide and recordings are tabs on the live TV page.
@@ -5231,10 +5228,8 @@ class _ContentRowsState extends State<_ContentRows>
           hubKey: _hubKeyForRow(row),
           controller: _rowHorizontalController(rowIndex),
           height: rowHeight,
-          itemExtent: compact ? 300 * u : squarePosterSide,
-          itemSpacing: compact
-              ? 24 * u
-              : _rowItemSpacing(squarePosterSide, cardExpansion),
+          itemExtent: 300 * u,
+          itemSpacing: compact ? 24 * u : 12,
           leadingPadding: _isHomeRowsStyleV2() ? _kHomeRowLabelInset : 0,
           clipBehavior: cardExpansion ? Clip.none : Clip.hardEdge,
           padding: const EdgeInsets.fromLTRB(_kHomeRowLabelInset, 5, 20, 5),
@@ -5255,21 +5250,13 @@ class _ContentRowsState extends State<_ContentRows>
               alignment: Alignment.topCenter,
               child: GestureDetector(
                 onTap: () => context.push(action.destination),
-                child: compact
-                    ? _EsplayCompactTagCard(
-                        tag: action.tag,
-                        icon: action.icon,
-                        label: action.label,
-                        unit: u,
-                        focused: isFocused,
-                      )
-                    : _EsplayTagCard(
-                        tag: action.tag,
-                        icon: action.icon,
-                        label: action.label,
-                        side: squarePosterSide,
-                        focused: isFocused,
-                      ),
+                child: _EsplayCompactTagCard(
+                  tag: action.tag,
+                  icon: action.icon,
+                  label: action.label,
+                  unit: u,
+                  focused: isFocused,
+                ),
               ),
             );
           },
@@ -5348,7 +5335,10 @@ class _ContentRowsState extends State<_ContentRows>
 
   double _esplayOnNowHeight() => LiveTvOnNowCard.heightFor(_esplayUnit()) + 10;
 
-  double _esplayTagsHeight() => 110 * _esplayUnit() + 10;
+  /// The tag cards' unit: a 1920-wide screen's pixel on a TV, fixed on a phone.
+  double _esplayTagUnit() => _esplayTvShowcase ? _esplayUnit() : 0.6;
+
+  double _esplayTagsHeight() => 110 * _esplayTagUnit() + 10;
 
   /// The showcase at the top of Home while the rows have focus, on a TV with
   /// the plain rows.
@@ -7523,68 +7513,6 @@ class _EsplayCompactTagCard extends StatelessWidget {
           ),
         ],
       ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EsplayTagCard extends StatelessWidget {
-  final LiveTvTag? tag;
-  final IconData icon;
-  final String label;
-  final double side;
-  final bool focused;
-
-  const _EsplayTagCard({
-    required this.tag,
-    required this.icon,
-    required this.label,
-    required this.side,
-    required this.focused,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final number = tag?.number;
-    return Container(
-      width: side,
-      height: side,
-      padding: EdgeInsets.all(side * 0.1),
-      decoration: BoxDecoration(
-        color: liveTvCardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: focused ? liveTvFocus : liveTvCardBorder,
-          width: focused ? 2.5 : 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          if (tag == null)
-            Icon(icon, color: liveTvRed, size: side * 0.28)
-          else if (number != null)
-            Text(
-              number,
-              style: TextStyle(
-                color: liveTvRed,
-                fontSize: side * 0.28,
-                height: 1,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          Text(
-            tag?.label ?? label,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: (side * 0.1).clamp(12.0, 18.0),
-              fontWeight: FontWeight.w700,
-            ),
           ),
         ],
       ),

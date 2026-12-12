@@ -90,7 +90,8 @@ class SyncedField {
 /// sinceYouWatchedNumRows (an int on the wire against an enum locally), mdblistRatingSources
 /// and its homeRows and mediaBar copies (rating names are translated in both directions),
 /// homeSections and seerrRows (nested structures), and homeRowImageTypes (one preference
-/// per row, see [encodeHomeRowImageTypes]).
+/// per row, see [encodeHomeRowImageTypes]). EsPlay: posterSize (the home card size) stays on
+/// each device, since a size that suits a phone is wrong on a TV or a PC.
 final List<SyncedField> syncedFields = <SyncedField>[
   SyncedField('hiddenContinueWatchingItems', UserPreferences.hiddenContinueWatchingItems, SyncCodec.text),
   SyncedField('hiddenNextUpSeries', UserPreferences.hiddenNextUpSeries, SyncCodec.text),
@@ -118,7 +119,6 @@ final List<SyncedField> syncedFields = <SyncedField>[
   SyncedField('hideHomeMediaDescription', UserPreferences.hideHomeMediaDescription, SyncCodec.boolean),
   SyncedField('fullScreenRows', UserPreferences.fullScreenRows, SyncCodec.boolean),
   SyncedField('homeImageTypeContinueWatching', UserPreferences.homeRowImageType(prefs.HomeSectionType.resume), SyncCodec.enumName, enumValues: prefs.ImageType.values),
-  SyncedField('posterSize', UserPreferences.posterSize, SyncCodec.enumName, enumValues: prefs.PosterSize.values),
   SyncedField('displayFavoritesRows', UserPreferences.displayFavoritesRows, SyncCodec.boolean),
   SyncedField('displayCollectionsRows', UserPreferences.displayCollectionsRows, SyncCodec.boolean),
   SyncedField('displayGenresRows', UserPreferences.displayGenresRows, SyncCodec.boolean),

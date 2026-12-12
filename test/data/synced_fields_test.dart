@@ -211,7 +211,6 @@ void main() {
     'playlistsRowShowEpisodes',
     'playlistsRowSortBy',
     'playlistsRowSortOrder',
-    'posterSize',
     'preferAudioDescription',
     'preferDefaultAudioTrack',
     'preferExternalSubtitles',
